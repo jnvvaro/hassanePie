@@ -1,0 +1,810 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#050A14" />
+  <meta name="description" content="Immersive 3D personal website concept for Simon Sinek (EN/AR)." />
+  <title>Simon Sinek — Start With Why</title>
+
+  <!-- Fonts (EN + AR) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Cairo:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+  <!-- Three.js (CDN) -->
+  <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+
+  <style>
+    :root{
+      --bg0:#02040A;
+      --bg1:#050A14;
+      --ink:#EAF1FF;
+      --muted:rgba(234,241,255,.72);
+      --muted2:rgba(234,241,255,.55);
+      --line:rgba(234,241,255,.14);
+      --glass:rgba(16, 24, 40, .42);
+      --glass2:rgba(16, 24, 40, .28);
+      --stroke:rgba(255,255,255,.13);
+      --accent:#7DD3FC;
+      --accent2:#A78BFA;
+      --shadow: 0 18px 60px rgba(0,0,0,.55);
+      --radius: 18px;
+      --max: 1120px;
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      color:var(--ink);
+      background: radial-gradient(1200px 900px at 20% 10%, #071030 0%, var(--bg0) 55%, #01030A 100%);
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      overflow-x:hidden;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: geometricPrecision;
+    }
+    body.rtl{font-family: Cairo, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;}
+
+    #bg3d{position: fixed; inset: 0; z-index: 0; width: 100%; height: 100%; pointer-events: none;}
+
+    .overlay{
+      position: fixed; inset: 0; z-index: 1; pointer-events:none;
+      background:
+        radial-gradient(900px 700px at 70% 20%, rgba(125,211,252,.12), transparent 60%),
+        radial-gradient(900px 700px at 20% 80%, rgba(167,139,250,.10), transparent 65%),
+        radial-gradient(1200px 900px at 50% 50%, rgba(0,0,0,.35), rgba(0,0,0,.85));
+      mix-blend-mode: screen; opacity: .85;
+    }
+    .overlay::after{
+      content:""; position:absolute; inset:0;
+      background-image:
+        url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="280" height="280"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" stitchTiles="stitch"/></filter><rect width="280" height="280" filter="url(%23n)" opacity=".35"/></svg>');
+      opacity:.06; mix-blend-mode: overlay;
+    }
+
+    header{
+      position: sticky; top: 0; z-index: 50;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      background: linear-gradient(to bottom, rgba(2,4,10,.78), rgba(2,4,10,.40));
+      border-bottom: 1px solid rgba(255,255,255,.06);
+    }
+
+    .topbar{
+      max-width: var(--max);
+      margin: 0 auto;
+      padding: 14px 18px;
+      display:flex; align-items:center; justify-content:space-between; gap: 12px;
+    }
+
+    .brand{display:flex; align-items:center; gap: 10px; letter-spacing:.2px; font-weight: 600; color: var(--ink); text-decoration:none;}
+    .mark{
+      width: 32px; height: 32px; border-radius: 12px;
+      background: radial-gradient(circle at 20% 20%, rgba(125,211,252,.9), rgba(167,139,250,.75) 55%, rgba(10,18,40,.2) 100%);
+      box-shadow: 0 10px 25px rgba(125,211,252,.10);
+      border: 1px solid rgba(255,255,255,.14);
+      position:relative; overflow:hidden;
+    }
+    .mark::after{
+      content:""; position:absolute; inset:-40%;
+      background: conic-gradient(from 180deg, rgba(255,255,255,.2), rgba(255,255,255,0), rgba(255,255,255,.18));
+      animation: spin 6s linear infinite; opacity:.6;
+    }
+    @keyframes spin{to{transform:rotate(360deg)}}
+
+    nav{display:flex; align-items:center; gap: 14px; flex-wrap: wrap; justify-content:flex-end;}
+    nav a{color: var(--muted); text-decoration:none; font-size: 14px; padding: 8px 10px; border-radius: 10px; transition: .2s ease;}
+    nav a:hover{color: var(--ink); background: rgba(255,255,255,.06)}
+
+    .lang-toggle{
+      display:inline-flex; align-items:center; gap: 6px;
+      padding: 8px 10px; border-radius: 999px;
+      border: 1px solid rgba(255,255,255,.12);
+      background: rgba(16,24,40,.32);
+      box-shadow: 0 10px 25px rgba(0,0,0,.25);
+      cursor:pointer;
+      color: var(--ink); font-weight: 600; font-size: 13px;
+    }
+    .lang-toggle:focus-visible{outline: 2px solid rgba(125,211,252,.55); outline-offset: 3px}
+
+    main{position: relative; z-index: 2;}
+
+    .section{max-width: var(--max); margin: 0 auto; padding: 86px 18px;}
+
+    .grid{display:grid; grid-template-columns: 1.15fr .85fr; gap: 22px; align-items: start;}
+    /* Hero: on a supprimé la carte de droite => 1 colonne */
+    .hero-grid{grid-template-columns: 1fr;}
+
+    .card{
+      background: linear-gradient(135deg, rgba(16,24,40,.58), rgba(16,24,40,.22));
+      border: 1px solid rgba(255,255,255,.10);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      position: relative; overflow:hidden;
+    }
+    .card::before{
+      content:""; position:absolute; inset:-1px;
+      background:
+        radial-gradient(700px 260px at 20% 10%, rgba(125,211,252,.20), transparent 55%),
+        radial-gradient(700px 260px at 80% 30%, rgba(167,139,250,.16), transparent 55%);
+      opacity:.55; pointer-events:none;
+    }
+
+    .card-inner{position: relative; padding: 28px;}
+    .eyebrow{color: var(--muted2); font-size: 13px; letter-spacing:.22em; text-transform: uppercase;}
+
+    h1{margin: 10px 0 10px; font-size: clamp(40px, 6vw, 64px); line-height: 1.02; letter-spacing: -0.03em;}
+    .sub{margin: 0 0 18px; color: var(--muted); font-size: clamp(16px, 2.2vw, 20px); line-height: 1.55; max-width: 62ch;}
+
+    .cta-row{display:flex; gap: 12px; flex-wrap: wrap; align-items:center; margin-top: 14px}
+
+    .btn{
+      border: 1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.06);
+      color: var(--ink);
+      padding: 12px 14px;
+      border-radius: 14px;
+      font-weight: 600;
+      font-size: 14px;
+      letter-spacing: .2px;
+      cursor:pointer;
+      text-decoration:none;
+      display:inline-flex;
+      align-items:center;
+      gap: 10px;
+      transition: transform .18s ease, background .18s ease, border-color .18s ease;
+      will-change: transform;
+    }
+    .btn:hover{transform: translateY(-2px); background: rgba(255,255,255,.09); border-color: rgba(255,255,255,.18)}
+    .btn.primary{
+      background: linear-gradient(135deg, rgba(125,211,252,.35), rgba(167,139,250,.22));
+      border-color: rgba(125,211,252,.25);
+      box-shadow: 0 16px 40px rgba(125,211,252,.10);
+    }
+    .btn .dot{width: 8px; height: 8px; border-radius: 999px; background: var(--accent); box-shadow: 0 0 0 4px rgba(125,211,252,.12);}
+
+    .stat{display:grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px; margin-top: 18px;}
+    .pill{border-radius: 16px; padding: 14px 12px; border: 1px solid rgba(255,255,255,.10); background: rgba(16,24,40,.30);}
+    .pill strong{display:block; font-size: 14px;}
+    .pill span{display:block; margin-top: 6px; color: var(--muted2); font-size: 13px; line-height: 1.35}
+
+    .section h2{margin: 0 0 14px; font-size: clamp(26px, 3.2vw, 36px); letter-spacing: -0.02em;}
+    .lead{color: var(--muted); line-height: 1.8; max-width: 72ch; margin: 0 0 18px}
+
+    .golden{display:grid; grid-template-columns: 1.2fr .8fr; gap: 20px; align-items: stretch;}
+    .circle-stage{min-height: 360px; display:grid; place-items:center; padding: 18px;}
+
+    .circle-ui{width: min(420px, 100%); aspect-ratio: 1/1; display:grid; place-items:center; position: relative; filter: drop-shadow(0 16px 44px rgba(0,0,0,.55));}
+
+    .ring{
+      position:absolute; inset: 0; border-radius: 50%;
+      background: radial-gradient(circle at 40% 35%, rgba(125,211,252,.18), transparent 52%),
+                  radial-gradient(circle at 65% 65%, rgba(167,139,250,.14), transparent 55%),
+                  rgba(255,255,255,.03);
+      border: 1px solid rgba(255,255,255,.12);
+      backdrop-filter: blur(10px);
+    }
+    .ring.r2{inset: 12%; border-color: rgba(255,255,255,.10)}
+    .ring.r3{inset: 26%; border-color: rgba(255,255,255,.08)}
+
+    .node{
+      position:absolute; width: 140px; border-radius: 18px; padding: 10px 12px;
+      border: 1px solid rgba(255,255,255,.12);
+      background: rgba(16,24,40,.34);
+      cursor: pointer; user-select: none;
+      transition: transform .18s ease, background .18s ease, border-color .18s ease;
+    }
+    .node:hover{transform: translateY(-2px); background: rgba(16,24,40,.44); border-color: rgba(125,211,252,.20)}
+    .node.active{border-color: rgba(125,211,252,.35); background: rgba(125,211,252,.10)}
+    .node small{display:block; color: var(--muted2); letter-spacing:.22em; text-transform:uppercase; font-size: 11px}
+    .node b{display:block; margin-top: 6px; font-size: 16px}
+
+    .node.why{top: -8px; left: 50%; transform: translateX(-50%)}
+    .node.how{left: -8px; top: 50%; transform: translateY(-50%)}
+    .node.what{right: -8px; top: 50%; transform: translateY(-50%)}
+    body.rtl .node.how{left:auto; right:-8px;}
+    body.rtl .node.what{right:auto; left:-8px;}
+
+    .circle-center{position: relative; width: 62%; border-radius: 18px; padding: 16px 16px; text-align: center; border: 1px solid rgba(255,255,255,.12); background: rgba(16,24,40,.30);}
+    .circle-center h3{margin: 2px 0 8px; font-size: 20px; letter-spacing:-.01em}
+    .circle-center p{margin:0; color: var(--muted); line-height: 1.65; font-size: 14px}
+
+    .golden-aside .card-inner{padding: 24px}
+    .list{margin: 0; padding: 0; list-style:none; display:grid; gap: 10px}
+    .li{padding: 12px 12px; border-radius: 14px; border: 1px solid rgba(255,255,255,.09); background: rgba(255,255,255,.03);}
+    .li span{display:block; color: var(--muted2); font-size: 13px; margin-top: 6px; line-height: 1.55}
+
+    .books{display:grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px;}
+    .book{
+      padding: 18px; border-radius: var(--radius);
+      border: 1px solid rgba(255,255,255,.10);
+      background: linear-gradient(135deg, rgba(255,255,255,.05), rgba(255,255,255,.02));
+      box-shadow: 0 16px 40px rgba(0,0,0,.35);
+      overflow:hidden; position:relative;
+    }
+    .book::before{
+      content:""; position:absolute; inset:-40px;
+      background: radial-gradient(circle at 20% 20%, rgba(125,211,252,.16), transparent 45%),
+                  radial-gradient(circle at 70% 65%, rgba(167,139,250,.12), transparent 50%);
+      opacity:.7; pointer-events:none;
+    }
+    .book h3{position:relative; margin: 0 0 8px; font-size: 18px}
+    .book p{position:relative; margin: 0; color: var(--muted); line-height: 1.65; font-size: 14px}
+
+    .tag{
+      position:relative; display:inline-flex; align-items:center; gap: 8px;
+      margin-top: 14px; padding: 8px 10px; border-radius: 999px;
+      border: 1px solid rgba(255,255,255,.10);
+      background: rgba(16,24,40,.26);
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    footer{
+      position: relative; z-index: 2;
+      padding: 30px 18px 44px;
+      border-top: 1px solid rgba(255,255,255,.06);
+      background: rgba(0,0,0,.20);
+      backdrop-filter: blur(10px);
+    }
+    .footer-inner{max-width: var(--max); margin: 0 auto; display:flex; justify-content: space-between; align-items:center; gap: 12px; flex-wrap: wrap;}
+
+    .social{display:flex; gap: 10px; flex-wrap:wrap;}
+    .social a{color: var(--muted); text-decoration:none; padding: 10px 12px; border-radius: 14px; border: 1px solid rgba(255,255,255,.10); background: rgba(255,255,255,.03); transition: .2s ease;}
+    .social a:hover{color: var(--ink); background: rgba(255,255,255,.06)}
+
+    .reveal{opacity:0; transform: translateY(16px); filter: blur(6px); transition: .8s ease}
+    .reveal.in{opacity:1; transform: translateY(0); filter: blur(0)}
+
+    .muted{color: var(--muted)}
+
+    body.rtl .topbar{direction: rtl}
+    body.rtl nav{justify-content:flex-start}
+    body.rtl .sub, body.rtl .lead{letter-spacing: 0}
+
+    @media (max-width: 980px){
+      .grid{grid-template-columns: 1fr;}
+      .golden{grid-template-columns: 1fr;}
+      .circle-stage{min-height: 340px}
+      .hero-grid{grid-template-columns: 1fr;}
+    }
+
+    @media (max-width: 720px){
+      .section{padding: 72px 16px}
+      .card-inner{padding: 22px}
+      nav{display:none}
+      .books{grid-template-columns: 1fr}
+      .stat{grid-template-columns: 1fr}
+      .node{width: 132px}
+    }
+
+    @media (prefers-reduced-motion: reduce){
+      .reveal{transition:none}
+      .btn:hover{transform:none}
+      .mark::after{animation:none}
+    }
+  </style>
+</head>
+
+<body>
+  <canvas id="bg3d" aria-hidden="true"></canvas>
+  <div class="overlay" aria-hidden="true"></div>
+
+  <header>
+    <div class="topbar">
+      <a class="brand" href="#top" aria-label="Home">
+        <span class="mark" aria-hidden="true"></span>
+        <span id="brandText">Simon Sinek</span>
+      </a>
+
+      <nav aria-label="Primary">
+        <a href="#golden" data-i18n="nav.golden">Golden Circle</a>
+        <a href="#about" data-i18n="nav.about">About</a>
+        <a href="#books" data-i18n="nav.books">Books</a>
+        <a href="#contact" data-i18n="nav.social">Social</a>
+      </nav>
+
+      <button class="lang-toggle" id="langToggle" type="button" aria-label="Toggle language">
+        <span class="dot" aria-hidden="true" style="width:10px;height:10px;border-radius:999px;background:linear-gradient(135deg,var(--accent),var(--accent2))"></span>
+        <span id="langLabel">EN</span>
+      </button>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- HERO -->
+    <section class="section">
+      <div class="grid hero-grid">
+        <div class="card reveal">
+          <div class="card-inner">
+            <div class="eyebrow" data-i18n="hero.kicker">Leadership • Purpose • Trust</div>
+            <h1 data-i18n="hero.title">Simon Sinek</h1>
+            <p class="sub" data-i18n="hero.subtitle">Start With Why — build a culture where people feel inspired, safe, and fulfilled.</p>
+            <div class="cta-row">
+              <a class="btn primary" href="#golden">
+                <span class="dot" aria-hidden="true"></span>
+                <span data-i18n="hero.ctaPrimary">Explore The Golden Circle</span>
+              </a>
+              <a class="btn" href="#books">
+                <span aria-hidden="true">📚</span>
+                <span data-i18n="hero.ctaSecondary">View Books</span>
+              </a>
+            </div>
+
+            <div class="stat" aria-label="Highlights">
+              <div class="pill">
+                <strong data-i18n="hero.pill1.title">Why first</strong>
+                <span data-i18n="hero.pill1.desc">Clarity of purpose creates momentum.</span>
+              </div>
+              <div class="pill">
+                <strong data-i18n="hero.pill2.title">Trust</strong>
+                <span data-i18n="hero.pill2.desc">Teams thrive when people feel safe.</span>
+              </div>
+              <div class="pill">
+                <strong data-i18n="hero.pill3.title">Long game</strong>
+                <span data-i18n="hero.pill3.desc">Play for the infinite horizon.</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- GOLDEN CIRCLE -->
+    <section class="section" id="golden">
+      <div class="golden">
+        <div class="card reveal">
+          <div class="card-inner">
+            <h2 data-i18n="golden.title">The Golden Circle</h2>
+            <p class="lead" data-i18n="golden.lead">Great leaders communicate from the inside out. Click each layer to reveal how purpose becomes action.</p>
+
+            <div class="circle-stage" role="region" aria-label="Golden Circle interactive">
+              <div class="circle-ui">
+                <div class="ring r1" aria-hidden="true"></div>
+                <div class="ring r2" aria-hidden="true"></div>
+                <div class="ring r3" aria-hidden="true"></div>
+
+                <div class="node why active" data-key="why" role="button" tabindex="0" aria-pressed="true">
+                  <small data-i18n="golden.why.kicker">CORE</small>
+                  <b data-i18n="golden.why.title">WHY</b>
+                </div>
+                <div class="node how" data-key="how" role="button" tabindex="0" aria-pressed="false">
+                  <small data-i18n="golden.how.kicker">PROCESS</small>
+                  <b data-i18n="golden.how.title">HOW</b>
+                </div>
+                <div class="node what" data-key="what" role="button" tabindex="0" aria-pressed="false">
+                  <small data-i18n="golden.what.kicker">OUTPUT</small>
+                  <b data-i18n="golden.what.title">WHAT</b>
+                </div>
+
+                <div class="circle-center" aria-live="polite">
+                  <h3 id="gcHeading">Why</h3>
+                  <p id="gcBody">People don’t buy what you do; they buy why you do it.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <aside class="card reveal golden-aside">
+          <div class="card-inner">
+            <div class="eyebrow" data-i18n="golden.asideKicker">In practice</div>
+            <h3 style="margin:10px 0 10px" data-i18n="golden.asideTitle">Make it tangible</h3>
+            <ul class="list">
+              <li class="li"><b data-i18n="golden.list1.title">Start with purpose</b><span data-i18n="golden.list1.desc">Write the belief that drives your decisions—one clear sentence.</span></li>
+              <li class="li"><b data-i18n="golden.list2.title">Design principles</b><span data-i18n="golden.list2.desc">Define how you behave when no one is watching.</span></li>
+              <li class="li"><b data-i18n="golden.list3.title">Deliver consistently</b><span data-i18n="golden.list3.desc">Make your “what” a proof of your “why”.</span></li>
+            </ul>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ABOUT -->
+    <section class="section" id="about">
+      <div class="card reveal">
+        <div class="card-inner">
+          <h2 data-i18n="about.title">About</h2>
+          <p class="lead" data-i18n="about.body">Simon Sinek is an author and speaker on leadership, culture, and trust. He’s known for advocating that organizations thrive when they communicate purpose first—and build environments where people feel safe to do their best work.</p>
+          <div class="cta-row">
+            <a class="btn" href="#books"><span aria-hidden="true">→</span><span data-i18n="about.cta">Discover the books</span></a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- BOOKS -->
+    <section class="section" id="books">
+      <div class="card reveal">
+        <div class="card-inner">
+          <h2 data-i18n="books.title">Books</h2>
+          <p class="lead" data-i18n="books.lead">A few iconic works that explore purpose, leadership, and long-term thinking.</p>
+
+          <div class="books" role="list">
+            <article class="book" role="listitem">
+              <h3 data-i18n="books.b1.title">Start With Why</h3>
+              <p data-i18n="books.b1.desc">How great leaders inspire action by communicating from purpose to product.</p>
+              <div class="tag" data-i18n="books.b1.tag">Purpose & Inspiration</div>
+            </article>
+
+            <article class="book" role="listitem">
+              <h3 data-i18n="books.b2.title">Leaders Eat Last</h3>
+              <p data-i18n="books.b2.desc">Why trust and belonging are the foundation of resilient teams.</p>
+              <div class="tag" data-i18n="books.b2.tag">Culture & Trust</div>
+            </article>
+
+            <article class="book" role="listitem">
+              <h3 data-i18n="books.b3.title">The Infinite Game</h3>
+              <p data-i18n="books.b3.desc">Play for the long term—compete with yourself, not just rivals.</p>
+              <div class="tag" data-i18n="books.b3.tag">Long-Term Strategy</div>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer id="contact">
+      <div class="footer-inner">
+        <div class="muted" data-i18n="footer.copy">© Simon Sinek — Concept personal site. Built with Three.js.</div>
+        <div class="social" aria-label="Social links">
+          <a href="https://www.simonsinek.com" target="_blank" rel="noopener" data-i18n="footer.site">Website</a>
+          <a href="https://www.youtube.com/results?search_query=Simon+Sinek" target="_blank" rel="noopener" data-i18n="footer.youtube">YouTube</a>
+          <a href="https://www.linkedin.com/search/results/all/?keywords=Simon%20Sinek" target="_blank" rel="noopener" data-i18n="footer.linkedin">LinkedIn</a>
+          <a href="#top" data-i18n="footer.back">Back to top</a>
+        </div>
+      </div>
+    </footer>
+  </main>
+
+  <script>
+    /** -------------------------
+     * i18n (EN/AR) + RTL toggle
+     * --------------------------*/
+    const translations = {
+      en: {
+        "nav.golden": "Golden Circle",
+        "nav.about": "About",
+        "nav.books": "Books",
+        "nav.social": "Social",
+
+        "hero.kicker": "Leadership • Purpose • Trust",
+        "hero.title": "Simon Sinek",
+        "hero.subtitle": "Start With Why — build a culture where people feel inspired, safe, and fulfilled.",
+        "hero.ctaPrimary": "Explore The Golden Circle",
+        "hero.ctaSecondary": "View Books",
+        "hero.pill1.title": "Why first",
+        "hero.pill1.desc": "Clarity of purpose creates momentum.",
+        "hero.pill2.title": "Trust",
+        "hero.pill2.desc": "Teams thrive when people feel safe.",
+        "hero.pill3.title": "Long game",
+        "hero.pill3.desc": "Play for the infinite horizon.",
+
+        "golden.title": "The Golden Circle",
+        "golden.lead": "Great leaders communicate from the inside out. Click each layer to reveal how purpose becomes action.",
+
+        "golden.why.kicker": "CORE",
+        "golden.why.title": "WHY",
+        "golden.how.kicker": "PROCESS",
+        "golden.how.title": "HOW",
+        "golden.what.kicker": "OUTPUT",
+        "golden.what.title": "WHAT",
+
+        "golden.center.why.h": "Why",
+        "golden.center.why.p": "People don’t buy what you do; they buy why you do it.",
+        "golden.center.how.h": "How",
+        "golden.center.how.p": "The principles and behaviors that bring your belief to life.",
+        "golden.center.what.h": "What",
+        "golden.center.what.p": "The products, services, and actions the world can see.",
+
+        "golden.asideKicker": "In practice",
+        "golden.asideTitle": "Make it tangible",
+        "golden.list1.title": "Start with purpose",
+        "golden.list1.desc": "Write the belief that drives your decisions—one clear sentence.",
+        "golden.list2.title": "Design principles",
+        "golden.list2.desc": "Define how you behave when no one is watching.",
+        "golden.list3.title": "Deliver consistently",
+        "golden.list3.desc": "Make your “what” a proof of your “why”.",
+
+        "about.title": "About",
+        "about.body": "Simon Sinek is an author and speaker on leadership, culture, and trust. He’s known for advocating that organizations thrive when they communicate purpose first—and build environments where people feel safe to do their best work.",
+        "about.cta": "Discover the books",
+
+        "books.title": "Books",
+        "books.lead": "A few iconic works that explore purpose, leadership, and long-term thinking.",
+        "books.b1.title": "Start With Why",
+        "books.b1.desc": "How great leaders inspire action by communicating from purpose to product.",
+        "books.b1.tag": "Purpose & Inspiration",
+        "books.b2.title": "Leaders Eat Last",
+        "books.b2.desc": "Why trust and belonging are the foundation of resilient teams.",
+        "books.b2.tag": "Culture & Trust",
+        "books.b3.title": "The Infinite Game",
+        "books.b3.desc": "Play for the long term—compete with yourself, not just rivals.",
+        "books.b3.tag": "Long-Term Strategy",
+
+        "footer.copy": "© Simon Sinek — Concept personal site. Built with Three.js.",
+        "footer.site": "Website",
+        "footer.youtube": "YouTube",
+        "footer.linkedin": "LinkedIn",
+        "footer.back": "Back to top",
+      },
+      ar: {
+        "nav.golden": "الدائرة الذهبية",
+        "nav.about": "نبذة",
+        "nav.books": "الكتب",
+        "nav.social": "روابط",
+
+        "hero.kicker": "القيادة • الهدف • الثقة",
+        "hero.title": "سايمون سينِك",
+        "hero.subtitle": "ابدأ بـ(لماذا) — ابنِ ثقافة يشعر فيها الناس بالإلهام والأمان والرضا.",
+        "hero.ctaPrimary": "استكشف الدائرة الذهبية",
+        "hero.ctaSecondary": "عرض الكتب",
+        "hero.pill1.title": "لماذا أولاً",
+        "hero.pill1.desc": "وضوح الهدف يصنع الزخم.",
+        "hero.pill2.title": "الثقة",
+        "hero.pill2.desc": "تزدهر الفرق عندما يشعر الناس بالأمان.",
+        "hero.pill3.title": "اللعبة الطويلة",
+        "hero.pill3.desc": "العب على أفقٍ لا نهائي.",
+
+        "golden.title": "الدائرة الذهبية",
+        "golden.lead": "القادة العظماء يتواصلون من الداخل إلى الخارج. اضغط على كل طبقة لترى كيف يتحول الهدف إلى فعل.",
+
+        "golden.why.kicker": "الجوهر",
+        "golden.why.title": "لماذا",
+        "golden.how.kicker": "الطريقة",
+        "golden.how.title": "كيف",
+        "golden.what.kicker": "النتيجة",
+        "golden.what.title": "ماذا",
+
+        "golden.center.why.h": "لماذا",
+        "golden.center.why.p": "الناس لا يشترون ما تفعله؛ بل يشترون لماذا تفعله.",
+        "golden.center.how.h": "كيف",
+        "golden.center.how.p": "المبادئ والسلوكيات التي تُحوّل الإيمان إلى واقع.",
+        "golden.center.what.h": "ماذا",
+        "golden.center.what.p": "المنتجات والخدمات والأفعال التي يراها العالم.",
+
+        "golden.asideKicker": "تطبيق عملي",
+        "golden.asideTitle": "حوّله إلى شيء ملموس",
+        "golden.list1.title": "ابدأ بالهدف",
+        "golden.list1.desc": "اكتب الاعتقاد الذي يوجّه قراراتك—جملة واضحة واحدة.",
+        "golden.list2.title": "ضع مبادئ",
+        "golden.list2.desc": "عرّف كيف تتصرف عندما لا يراك أحد.",
+        "golden.list3.title": "ثبّت التنفيذ",
+        "golden.list3.desc": "اجعل (ماذا) دليلاً على (لماذا).",
+
+        "about.title": "نبذة",
+        "about.body": "سايمون سينِك كاتب ومتحدث في القيادة والثقافة والثقة. يشتهر بفكرة أن المنظمات تزدهر عندما تبدأ بالتواصل من الهدف أولاً—وتبني بيئات يشعر فيها الناس بالأمان لتقديم أفضل ما لديهم.",
+        "about.cta": "اكتشف الكتب",
+
+        "books.title": "الكتب",
+        "books.lead": "أعمال بارزة تستكشف الهدف والقيادة والتفكير طويل الأمد.",
+        "books.b1.title": "ابدأ بـ لماذا",
+        "books.b1.desc": "كيف يُلهم القادة العظماء الآخرين عبر التواصل من الهدف إلى المنتج.",
+        "books.b1.tag": "هدف وإلهام",
+        "books.b2.title": "القادة يأكلون أخيراً",
+        "books.b2.desc": "لماذا تُعدّ الثقة والانتماء أساس فرقٍ مرنة.",
+        "books.b2.tag": "ثقافة وثقة",
+        "books.b3.title": "اللعبة اللانهائية",
+        "books.b3.desc": "نافس على المدى البعيد—وتفوق على نفسك قبل منافسيك.",
+        "books.b3.tag": "استراتيجية طويلة",
+
+        "footer.copy": "© By Hassane for PIE",
+        "footer.site": "الموقع الرسمي",
+        "footer.youtube": "يوتيوب",
+        "footer.linkedin": "لينكدإن",
+        "footer.back": "العودة للأعلى",
+      }
+    };
+
+    const langToggle = document.getElementById('langToggle');
+    const langLabel  = document.getElementById('langLabel');
+
+    function setLanguage(lang){
+      const isAR = lang === 'ar';
+      document.documentElement.lang = isAR ? 'ar' : 'en';
+      document.documentElement.dir  = isAR ? 'rtl' : 'ltr';
+      document.body.setAttribute('dir', isAR ? 'rtl' : 'ltr');
+      document.body.classList.toggle('rtl', isAR);
+      langLabel.textContent = isAR ? 'AR' : 'EN';
+
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        const val = translations[lang][key];
+        if (val) el.textContent = val;
+      });
+
+      const active = document.querySelector('.node.active')?.dataset.key || 'why';
+      updateGoldenCenter(active, lang);
+
+      localStorage.setItem('lang', lang);
+    }
+
+    function updateGoldenCenter(key, lang){
+      const h = translations[lang][`golden.center.${key}.h`];
+      const p = translations[lang][`golden.center.${key}.p`];
+      document.getElementById('gcHeading').textContent = h || '';
+      document.getElementById('gcBody').textContent = p || '';
+    }
+
+    function onNodeActivate(node){
+      document.querySelectorAll('.node').forEach(n => {
+        n.classList.toggle('active', n === node);
+        n.setAttribute('aria-pressed', n === node ? 'true' : 'false');
+      });
+      const lang = localStorage.getItem('lang') || 'en';
+      updateGoldenCenter(node.dataset.key, lang);
+    }
+
+    document.querySelectorAll('.node').forEach(node => {
+      node.addEventListener('click', () => onNodeActivate(node));
+      node.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onNodeActivate(node);
+        }
+      });
+    });
+
+    langToggle.addEventListener('click', () => {
+      const current = localStorage.getItem('lang') || 'en';
+      setLanguage(current === 'en' ? 'ar' : 'en');
+    });
+
+    setLanguage(localStorage.getItem('lang') || 'en');
+
+    /** Reveal on scroll */
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries){
+        if (e.isIntersecting){
+          e.target.classList.add('in');
+          io.unobserve(e.target);
+        }
+      }
+    }, {threshold: 0.14});
+    document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+
+    /** Three.js background: dot globe + connections */
+    (function initThree(){
+      const canvas = document.getElementById('bg3d');
+      const renderer = new THREE.WebGLRenderer({canvas, antialias: true, alpha: true});
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+
+      const scene = new THREE.Scene();
+      scene.fog = new THREE.Fog(0x02040a, 4.5, 10.5);
+
+      const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 50);
+      camera.position.set(0, 0.2, 7.2);
+
+      const amb = new THREE.AmbientLight(0x88aaff, 0.35);
+      scene.add(amb);
+      const key = new THREE.DirectionalLight(0x7dd3fc, 0.55);
+      key.position.set(3, 2, 3);
+      scene.add(key);
+      const rim = new THREE.DirectionalLight(0xa78bfa, 0.35);
+      rim.position.set(-3, -2, 2);
+      scene.add(rim);
+
+      const small = Math.min(window.innerWidth, window.innerHeight) < 700;
+      const N = small ? 300 : 520;
+      const radius = 2.35;
+
+      const positions = new Float32Array(N * 3);
+      const temp = [];
+      const phi = Math.PI * (3 - Math.sqrt(5));
+      for (let i = 0; i < N; i++){
+        const y = 1 - (i / (N - 1)) * 2;
+        const r = Math.sqrt(1 - y * y);
+        const theta = phi * i;
+        const x = Math.cos(theta) * r;
+        const z = Math.sin(theta) * r;
+        positions[i*3+0] = x * radius;
+        positions[i*3+1] = y * radius;
+        positions[i*3+2] = z * radius;
+        temp.push(new THREE.Vector3(positions[i*3], positions[i*3+1], positions[i*3+2]));
+      }
+
+      const geoPts = new THREE.BufferGeometry();
+      geoPts.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      const matPts = new THREE.PointsMaterial({
+        color: 0xeaf1ff,
+        size: small ? 0.016 : 0.018,
+        transparent: true,
+        opacity: 0.9,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending
+      });
+      const points = new THREE.Points(geoPts, matPts);
+      scene.add(points);
+
+      const threshold = small ? 0.62 : 0.56;
+      const linePos = [];
+      for (let i = 0; i < N; i++){
+        const a = temp[i];
+        const jMax = Math.min(N, i + 70);
+        for (let j = i + 1; j < jMax; j++){
+          const b = temp[j];
+          const d = a.distanceTo(b);
+          if (d < threshold){
+            linePos.push(a.x, a.y, a.z, b.x, b.y, b.z);
+          }
+        }
+      }
+
+      const geoLines = new THREE.BufferGeometry();
+      geoLines.setAttribute('position', new THREE.BufferAttribute(new Float32Array(linePos), 3));
+      const matLines = new THREE.LineBasicMaterial({
+        color: 0x9cc9ff,
+        transparent: true,
+        opacity: 0.20,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const lines = new THREE.LineSegments(geoLines, matLines);
+      scene.add(lines);
+
+      const group = new THREE.Group();
+      group.add(points);
+      group.add(lines);
+      scene.add(group);
+
+      const mouse = {x: 0, y: 0};
+      const target = new THREE.Vector2(0,0);
+      window.addEventListener('mousemove', (e) => {
+        const nx = (e.clientX / window.innerWidth) * 2 - 1;
+        const ny = -((e.clientY / window.innerHeight) * 2 - 1);
+        target.set(nx, ny);
+      }, {passive: true});
+
+      window.addEventListener('touchmove', (e) => {
+        if (!e.touches || !e.touches[0]) return;
+        const t = e.touches[0];
+        const nx = (t.clientX / window.innerWidth) * 2 - 1;
+        const ny = -((t.clientY / window.innerHeight) * 2 - 1);
+        target.set(nx, ny);
+      }, {passive: true});
+
+      function resize(){
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+      }
+      window.addEventListener('resize', resize, {passive: true});
+
+      const clock = new THREE.Clock();
+      function animate(){
+        const t = clock.getElapsedTime();
+        mouse.x += (target.x - mouse.x) * 0.05;
+        mouse.y += (target.y - mouse.y) * 0.05;
+
+        group.rotation.y = t * 0.18 + mouse.x * 0.30;
+        group.rotation.x = Math.sin(t * 0.18) * 0.05 + mouse.y * 0.18;
+
+        camera.position.x = mouse.x * 0.35;
+        camera.position.y = 0.18 + mouse.y * 0.20;
+        camera.lookAt(0,0,0);
+
+        matLines.opacity = 0.16 + Math.sin(t * 0.9) * 0.05;
+
+        renderer.render(scene, camera);
+        requestAnimationFrame(animate);
+      }
+      animate();
+    })();
+
+    /** Smooth anchor scroll */
+    document.querySelectorAll('a[href^="#"]').forEach(a => {
+      a.addEventListener('click', (e) => {
+        const id = a.getAttribute('href');
+        if (!id || id === '#') return;
+        const target = document.querySelector(id);
+        if (!target) return;
+        e.preventDefault();
+        target.scrollIntoView({behavior: 'smooth', block: 'start'});
+      });
+    });
+  </script>
+</body>
+</html>
